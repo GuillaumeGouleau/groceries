@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1f8a4c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Courses">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Dépenses Courses</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #1f8a4c;
+    --c-guillaume: #2a78d6;
+    --c-gaelle: #d55181;
+    --good: #0ca30c;
+    --warning: #fab219;
+    --serious: #ec835a;
+    --critical: #d03b3b;
+    --track: #f0efec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255,255,255,0.10);
+      --series-1: #2ea463;
+      --c-guillaume: #3987e5;
+      --c-gaelle: #e87ba4;
+      --track: #383835;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page);
+    color: var(--text-primary);
+    padding: 14px 14px calc(20px + env(safe-area-inset-bottom));
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+  h1 { font-size: 1.25rem; }
+  .conn { font-size: .72rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--baseline); color: var(--text-secondary); white-space: nowrap; }
+  .conn.on { border-color: var(--good); color: var(--good); font-weight: 600; }
+  .conn.off { border-color: var(--serious); color: var(--serious); font-weight: 600; }
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .card h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
+  label { display: block; font-size: .75rem; color: var(--text-secondary); margin-bottom: 3px; }
+  input, select, textarea, button {
+    font: inherit;
+    color: var(--text-primary);
+    background: var(--page);
+    border: 1px solid var(--baseline);
+    border-radius: 10px;
+    padding: 11px 12px;
+    width: 100%;
+    min-height: 44px;
+  }
+  textarea { min-height: 110px; font-family: ui-monospace, monospace; font-size: .78rem; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--series-1); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 120px; }
+  button {
+    cursor: pointer;
+    background: var(--series-1);
+    color: #fff;
+    border: none;
+    font-weight: 600;
+    width: auto;
+    padding: 11px 18px;
+  }
+  button.wide { width: 100%; }
+  button.ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--baseline); font-weight: 500; }
+
+  /* Budget meter */
+  .hero { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .hero .big { font-size: 2rem; font-weight: 700; }
+  .hero .sub { color: var(--text-secondary); font-size: .88rem; }
+  .meter { height: 14px; border-radius: 7px; background: var(--track); overflow: hidden; margin: 6px 0; }
+  .meter .fill { height: 100%; border-radius: 7px 4px 4px 7px; background: var(--good); transition: width .3s, background .3s; }
+  .meter-legend { display: flex; justify-content: space-between; font-size: .78rem; color: var(--text-secondary); gap: 8px; }
+  .status-label { font-size: .84rem; font-weight: 600; margin-top: 5px; }
+  details.settings summary { cursor: pointer; font-size: .8rem; color: var(--text-secondary); margin-top: 10px; }
+  details.settings .row { margin-top: 10px; }
+
+  /* Expense list */
+  .exp {
+    display: grid; grid-template-columns: 1fr auto; gap: 2px 10px;
+    padding: 10px 2px; border-bottom: 1px solid var(--grid);
+  }
+  .exp:last-child { border-bottom: none; }
+  .exp .desc { font-weight: 600; }
+  .exp .meta { font-size: .76rem; color: var(--text-secondary); }
+  .exp .amt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .exp .del { background: none; border: none; color: var(--critical); font-size: 1.2rem; padding: 0 2px; width: auto; min-height: 0; grid-row: 1 / 3; align-self: center; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; flex: none; }
+  .exp .editbtn { background: none; border: none; color: var(--text-muted); font-size: 1.05rem; padding: 0 2px; width: auto; min-height: 0; }
+  .pname { font-weight: 600; }
+  .empty { color: var(--text-muted); font-size: .85rem; padding: 14px 4px; text-align: center; }
+
+  .note { font-size: .78rem; color: var(--text-secondary); border: 1px solid var(--grid); border-radius: 10px; padding: 9px 11px; margin-top: 10px; background: var(--page); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .totline { font-size: .85rem; color: var(--text-secondary); margin-top: 10px; }
+  .totline strong { color: var(--text-primary); }
+  .setup-step { margin-bottom: 14px; }
+  .setup-step b { display: block; margin-bottom: 4px; }
+  .setup-step p { font-size: .85rem; color: var(--text-secondary); margin-bottom: 6px; }
+  a { color: var(--series-1); }
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: .8rem; color: var(--text-secondary); }
+  .pager.hidden { display: none; }
+  button.small { padding: 8px 12px; font-size: .8rem; min-height: 0; }
+  button[disabled] { opacity: .35; pointer-events: none; }
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .modal {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; width: 100%; max-width: 340px;
+  }
+  .modal h3 { font-size: 1rem; margin-bottom: 8px; }
+  .modal .modal-detail { font-size: .85rem; color: var(--text-secondary); margin-bottom: 16px; }
+  .modal .modal-detail strong { color: var(--text-primary); }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-actions button { flex: 1; }
+  .btn-danger { background: var(--critical); color: #fff; }
+  button.ghost.danger { color: var(--critical); border-color: var(--critical); }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--text-primary); color: var(--page); padding: 10px 18px; border-radius: 10px;
+    font-size: .85rem; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 50; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 Dépenses Courses</h1>
+  <span class="conn" id="connBadge">hors ligne</span>
+</header>
+
+<!-- ============ SETUP SCREEN ============ -->
+<div id="setupScreen" class="hidden">
+  <div class="card">
+    <h2>Bienvenue !</h2>
+    <p style="font-size:.9rem; margin-bottom:12px">Notez vos dépenses de courses depuis chaque téléphone, avec un total partagé en temps réel et un budget. Remettez le compteur à zéro quand vous le souhaitez (par exemple en début de mois).</p>
+    <div class="setup-step">
+      <b>Vous avez reçu un lien de partage ?</b>
+      <p>Ouvrez simplement ce lien : tout se configure automatiquement. Rien d'autre à faire.</p>
+    </div>
+    <div class="setup-step">
+      <b>Première installation (une seule fois) :</b>
+      <p>1. Créez un projet gratuit sur <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> (compte Google).<br>
+      2. Dans le projet : <i>Créer &gt; Realtime Database</i> &gt; démarrer en <b>mode test</b>.<br>
+      3. Dans <i>Paramètres du projet ⚙️ &gt; Général &gt; Vos applications</i>, ajoutez une application <b>Web</b> et copiez le bloc <code>firebaseConfig</code>.<br>
+      4. Collez-le ci-dessous :</p>
+      <textarea id="cfgInput" placeholder="const firebaseConfig = {&#10;  apiKey: '…',&#10;  authDomain: '…',&#10;  databaseURL: '…',&#10;  projectId: '…',&#10;  …&#10;};"></textarea>
+      <div class="row" style="margin-top:8px">
+        <div><input type="text" id="homeInput" placeholder="Nom du foyer (ex : maison)"></div>
+      </div>
+      <button class="wide" style="margin-top:8px" onclick="setupFirebase()">🚀 Démarrer avec synchronisation</button>
+    </div>
+    <div class="setup-step" style="margin-bottom:0">
+      <b>Ou sans synchronisation :</b>
+      <p>Les données restent enregistrées sur ce téléphone uniquement.</p>
+      <button class="ghost wide" onclick="setupLocal()">Utiliser sur ce téléphone seulement</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="app" class="hidden">
+
+
+  <!-- Budget -->
+  <div class="card">
+    <h2>Budget</h2>
+    <div class="hero">
+      <span class="big" id="spentBig">0 €</span>
+      <span class="sub" id="spentSub">dépensés</span>
+    </div>
+    <div class="meter"><div class="fill" id="meterFill" style="width:0%"></div></div>
+    <div class="meter-legend"><span id="pctLabel"></span><span id="remainLabel"></span></div>
+    <div class="status-label" id="statusLabel"></div>
+    <details class="settings">
+      <summary>⚙️ Régler le budget</summary>
+      <div class="row">
+        <div>
+          <label for="budgetAmount">Budget (€)</label>
+          <input type="number" inputmode="decimal" id="budgetAmount" min="0" step="10" placeholder="ex : 600" onchange="saveMeta()">
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- Add expense button -->
+  <button class="wide" id="openAddBtn" onclick="openExpenseModal()" style="margin-bottom:12px; padding:14px">＋ Ajouter des courses</button>
+
+  <!-- List -->
+  <div class="card">
+    <h2>Dépenses</h2>
+    <div id="expList"><div class="empty">Aucune dépense.</div></div>
+    <div class="pager hidden" id="pager">
+      <button class="ghost small" id="prevBtn" onclick="prevPage()">‹ Précédent</button>
+      <span id="pageInfo"></span>
+      <button class="ghost small" id="nextBtn" onclick="nextPage()">Suivant ›</button>
+    </div>
+    <div class="totline" id="grandTotal"></div>
+    <div class="actions">
+      <button class="ghost danger" id="clearBtn" onclick="openClearModal()">🔄 Remettre à zéro</button>
+      <button class="ghost" onclick="exportCSV()">⬇️ Export CSV</button>
+    </div>
+  </div>
+
+  <!-- Sharing -->
+  <div class="card" id="shareCard">
+    <h2>Partage</h2>
+    <p style="font-size:.85rem; color:var(--text-secondary)">Envoyez ce lien à votre partenaire (WhatsApp, SMS…) : en l'ouvrant sur son téléphone, il ou elle voit et ajoute les dépenses en temps réel.</p>
+    <div class="actions">
+      <button class="wide" onclick="copyShareLink()">🔗 Copier le lien de partage</button>
+    </div>
+    <div class="note" id="homeNote"></div>
+  </div>
+</div>
+
+<!-- Formulaire de dépense (modal) -->
+<div class="modal-overlay hidden" id="expenseModal" onclick="if(event.target===this)closeExpenseModal()">
+  <div class="modal" style="max-width:420px; max-height:88vh; overflow-y:auto">
+    <h3 id="formTitle">Ajouter des courses</h3>
+    <div class="row" style="margin:12px 0 8px">
+      <div style="flex:1 1 100%">
+        <label for="desc">Magasin / description</label>
+        <input type="text" id="desc" list="descSuggestions" placeholder="ex : Leclerc, marché, boulangerie…">
+        <datalist id="descSuggestions"></datalist>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <div style="flex:2 1 120px">
+        <label for="amount">Montant (€)</label>
+        <input type="number" inputmode="decimal" id="amount" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div style="flex:1 1 120px">
+        <label for="payer">Qui a payé ?</label>
+        <select id="payer" onchange="try{localStorage.setItem('dc_lastpayer', this.value)}catch(e){}"></select>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:14px">
+      <div>
+        <label for="cat">Type</label>
+        <select id="cat">
+          <option>Supermarché</option>
+          <option>Drive / livraison</option>
+          <option>Marché</option>
+          <option>Boulangerie</option>
+          <option>Boucherie / poissonnerie</option>
+          <option>Bio / vrac</option>
+          <option>Primeur</option>
+          <option>Boissons</option>
+          <option>Autre</option>
+        </select>
+      </div>
+      <div>
+        <label for="date">Date</label>
+        <input type="date" id="date">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeExpenseModal()">Annuler</button>
+      <button id="addBtn" onclick="addExpense()">+ Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation de suppression -->
+<div class="modal-overlay hidden" id="deleteModal" onclick="if(event.target===this)closeDeleteModal()">
+  <div class="modal">
+    <h3>Supprimer cette dépense ?</h3>
+    <div class="modal-detail" id="deleteDetail"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeDeleteModal()">Annuler</button>
+      <button class="btn-danger" onclick="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmation de remise à zéro -->
+<div class="modal-overlay hidden" id="clearModal" onclick="if(event.target===this)closeClearModal()">
+  <div class="modal">
+    <h3>Remettre à zéro ?</h3>
+    <div class="modal-detail" id="clearDetail"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeClearModal()">Annuler</button>
+      <button class="btn-danger" onclick="confirmClear()">Tout supprimer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+  // ---------- Preset (même projet Firebase que l'appli Vacances, chemin séparé) ----------
+  const PRESET = {
+    cfg: {
+      apiKey: "AIzaSyCV128XPmHJrthgLEi3702lDBBJ__YrMps",
+      authDomain: "vacation-20f46.firebaseapp.com",
+      databaseURL: "https://vacation-20f46-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "vacation-20f46",
+      storageBucket: "vacation-20f46.firebasestorage.app",
+      messagingSenderId: "952613427883",
+      appId: "1:952613427883:web:d12cc0dfbd9e18983b75ee"
+    },
+    home: 'maison'
+  };
+
+  // ---------- State ----------
+  const PEOPLE = ['Guillaume', 'Gaëlle'];
+  let mode = null;          // 'sync' | 'local'
+  let cfg = null, home = null;
+  let dbRef = null;
+  let state = { meta: { budget: '' }, expenses: {} };
+
+  // Préfixe 'dc_' : l'appli Vacances (même domaine GitHub Pages) utilise 'dv_'
+  const LS_KEY = 'dc_settings_v1';
+  const LS_DATA = 'dc_localdata_v1';
+
+  const fmtEUR = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR'});
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const pcolor = n => n === 'Gaëlle' ? 'var(--c-gaelle)' : 'var(--c-guillaume)';
+  const pdot = n => `<span class="dot" style="background:${pcolor(n)}"></span>`;
+  const pname = n => `<span class="pname" style="color:${pcolor(n)}">${esc(n)}</span>`;
+
+  function todayLocal() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function nowTime() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  function setConn(status) {
+    const b = document.getElementById('connBadge');
+    if (status === 'on') { b.textContent = '● synchronisé'; b.className = 'conn on'; }
+    else if (status === 'off') { b.textContent = '● hors ligne'; b.className = 'conn off'; }
+    else { b.textContent = 'sur ce téléphone'; b.className = 'conn'; }
+  }
+
+  // ---------- Boot ----------
+  function boot() {
+    // Share link ?  #<base64 json {cfg, home}>
+    if (location.hash.length > 1) {
+      try {
+        const d = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1)))));
+        if (d.cfg && d.home) {
+          localStorage.setItem(LS_KEY, JSON.stringify({mode:'sync', cfg:d.cfg, home:d.home}));
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      } catch(e) {}
+    }
+    const saved = localStorage.getItem(LS_KEY);
+    if (saved) {
+      try {
+        const s = JSON.parse(saved);
+        if (s.mode === 'sync' && s.cfg && s.home) { startSync(s.cfg, s.home); return; }
+        if (s.mode === 'local') { startLocal(); return; }
+      } catch(e) {}
+    }
+    if (typeof PRESET !== 'undefined' && PRESET && PRESET.cfg) {
+      localStorage.setItem(LS_KEY, JSON.stringify({mode:'sync', cfg: PRESET.cfg, home: PRESET.home}));
+      startSync(PRESET.cfg, PRESET.home);
+      return;
+    }
+    document.getElementById('setupScreen').classList.remove('hidden');
+  }
+
+  function setupFirebase() {
+    const raw = document.getElementById('cfgInput').value;
+    const homeName = (document.getElementById('homeInput').value.trim() || 'maison')
+      .toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) { toast('Collez le bloc firebaseConfig complet, avec { … }'); return; }
+    let parsed;
+    try { parsed = (new Function('return ' + m[0]))(); } catch(e) { toast('Configuration illisible — copiez-la à nouveau.'); return; }
+    if (!parsed.databaseURL) {
+      toast("Il manque 'databaseURL' : activez Realtime Database puis recopiez la config.");
+      return;
+    }
+    localStorage.setItem(LS_KEY, JSON.stringify({mode:'sync', cfg: parsed, home: homeName}));
+    startSync(parsed, homeName);
+  }
+  function setupLocal() {
+    localStorage.setItem(LS_KEY, JSON.stringify({mode:'local'}));
+    startLocal();
+  }
+
+  function startSync(config, homeName) {
+    mode = 'sync'; cfg = config; home = homeName;
+    // Cache local : affiche immédiatement les dernières données connues (utile hors ligne)
+    const cacheKey = 'dc_synccache_' + home;
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) { try { state = JSON.parse(cached); } catch(e) {} }
+    if (typeof firebase === 'undefined') {
+      // Hors ligne au lancement : SDK non chargé — on affiche les données en cache, sans sync
+      setConn('off');
+      showApp();
+      render();
+      toast('Hors ligne : données du dernier passage affichées.');
+      return;
+    }
+    try {
+      firebase.initializeApp(cfg);
+      const db = firebase.database();
+      dbRef = db.ref('courses/' + home);
+      db.ref('.info/connected').on('value', s => setConn(s.val() ? 'on' : 'off'));
+      dbRef.on('value', snap => {
+        const v = snap.val() || {};
+        state = {
+          meta: Object.assign({ budget:'' }, v.meta || {}),
+          expenses: v.expenses || {}
+        };
+        try { localStorage.setItem(cacheKey, JSON.stringify(state)); } catch(e) {}
+        render();
+      }, err => { toast('Erreur de connexion : ' + err.message); setConn('off'); });
+      showApp();
+      document.getElementById('homeNote').innerHTML =
+        'Foyer : <strong>' + esc(home) + '</strong> — les données sont synchronisées entre tous les téléphones qui ouvrent le lien.';
+    } catch(e) {
+      setConn('off');
+      showApp();
+      render();
+      toast('Connexion impossible : ' + e.message);
+    }
+  }
+
+  function startLocal() {
+    mode = 'local';
+    setConn('local');
+    const d = localStorage.getItem(LS_DATA);
+    if (d) { try { state = JSON.parse(d); } catch(e) {} }
+    showApp();
+    document.getElementById('shareCard').classList.add('hidden');
+    render();
+  }
+
+  function showApp() {
+    document.getElementById('setupScreen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+  }
+
+  // ---------- Writes ----------
+  function persistLocal() {
+    if (mode === 'local') { localStorage.setItem(LS_DATA, JSON.stringify(state)); render(); }
+  }
+  function newKey() { return 'k' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+
+  function saveMeta() {
+    const meta = { budget: document.getElementById('budgetAmount').value };
+    state.meta = Object.assign({}, state.meta, meta);
+    if (mode === 'sync') dbRef.child('meta').update(meta);
+    else persistLocal();
+    render();
+  }
+
+  let editingKey = null;
+  const PAGE_SIZE = 10;
+  let page = 0;
+
+  function prevPage() { page = Math.max(0, page - 1); render(); }
+  function nextPage() { page = page + 1; render(); }
+
+  function openExpenseModal() {
+    editingKey = null;
+    document.getElementById('desc').value = '';
+    document.getElementById('amount').value = '';
+    document.getElementById('date').value = todayLocal();
+    document.getElementById('formTitle').textContent = 'Ajouter des courses';
+    document.getElementById('addBtn').textContent = '+ Ajouter';
+    document.getElementById('expenseModal').classList.remove('hidden');
+  }
+  function closeExpenseModal() {
+    editingKey = null;
+    document.getElementById('expenseModal').classList.add('hidden');
+  }
+
+  function addExpense() {
+    const desc = document.getElementById('desc').value.trim();
+    const amount = parseFloat(document.getElementById('amount').value);
+    if (!desc) { toast('Indiquez le magasin ou une description.'); return; }
+    if (!amount || amount <= 0) { toast('Indiquez un montant.'); return; }
+    const payer = document.getElementById('payer').value;
+    if (!payer) { toast('Choisissez qui a payé.'); return; }
+    const prev = editingKey ? (state.expenses[editingKey] || {}) : {};
+    const exp = {
+      date: document.getElementById('date').value || todayLocal(),
+      time: prev.time || nowTime(),
+      desc,
+      cat: document.getElementById('cat').value,
+      payer,
+      amount: Math.round(amount * 100) / 100,
+      ts: prev.ts || Date.now()
+    };
+    if (editingKey) {
+      if (mode === 'sync') dbRef.child('expenses/' + editingKey).set(exp);
+      else { state.expenses[editingKey] = exp; persistLocal(); }
+      toast('Dépense modifiée ✓');
+    } else {
+      page = 0;
+      if (mode === 'sync') dbRef.child('expenses').push(exp);
+      else { state.expenses[newKey()] = exp; persistLocal(); }
+      toast('Dépense ajoutée ✓');
+    }
+    closeExpenseModal();
+  }
+
+  let pendingDeleteKey = null;
+  function removeExpense(key) {
+    const e = state.expenses[key];
+    if (!e) return;
+    pendingDeleteKey = key;
+    document.getElementById('deleteDetail').innerHTML =
+      `<strong>${esc(e.desc)}</strong> — ${fmtEUR.format(e.amount)}<br>${fmtDate(e.date)} · Payé par ${pname(e.payer)}`;
+    document.getElementById('deleteModal').classList.remove('hidden');
+  }
+  function closeDeleteModal() {
+    pendingDeleteKey = null;
+    document.getElementById('deleteModal').classList.add('hidden');
+  }
+  function confirmDelete() {
+    const key = pendingDeleteKey;
+    closeDeleteModal();
+    if (!key) return;
+    if (key === editingKey) closeExpenseModal();
+    if (mode === 'sync') dbRef.child('expenses/' + key).remove();
+    else { delete state.expenses[key]; persistLocal(); }
+    toast('Dépense supprimée');
+  }
+
+  function startEdit(key) {
+    const e = state.expenses[key];
+    if (!e) return;
+    editingKey = key;
+    document.getElementById('desc').value = e.desc;
+    document.getElementById('amount').value = e.amount;
+    document.getElementById('payer').value = e.payer;
+    document.getElementById('cat').value = e.cat;
+    document.getElementById('date').value = e.date;
+    document.getElementById('formTitle').textContent = 'Modifier la dépense';
+    document.getElementById('addBtn').textContent = '✓ Enregistrer';
+    document.getElementById('expenseModal').classList.remove('hidden');
+  }
+
+  // Remise à zéro : supprime toutes les dépenses (le budget est conservé)
+  function openClearModal() {
+    const list = Object.entries(state.expenses);
+    if (!list.length) { toast('Rien à remettre à zéro.'); return; }
+    const tot = list.reduce((s, [,e]) => s + e.amount, 0);
+    document.getElementById('clearDetail').innerHTML =
+      `Les <strong>${list.length} dépense${list.length>1?'s':''}</strong> (${fmtEUR.format(tot)}) seront supprimées pour vous deux. Pensez à faire un export CSV avant si vous voulez les garder. Cette action est définitive.`;
+    document.getElementById('clearModal').classList.remove('hidden');
+  }
+  function closeClearModal() { document.getElementById('clearModal').classList.add('hidden'); }
+  function confirmClear() {
+    closeClearModal();
+    page = 0;
+    if (mode === 'sync') dbRef.child('expenses').remove();
+    else { state.expenses = {}; persistLocal(); }
+    toast('Compteur remis à zéro');
+  }
+
+  // ---------- Render ----------
+  function render() {
+    // meta input (don't clobber while typing)
+    const bEl = document.getElementById('budgetAmount');
+    if (document.activeElement !== bEl && state.meta.budget !== undefined && state.meta.budget !== '') bEl.value = state.meta.budget;
+
+    // payer select (mémorise le dernier choix sur cet appareil)
+    const payerSel = document.getElementById('payer');
+    let curPayer = payerSel.value;
+    if (!curPayer) { try { curPayer = localStorage.getItem('dc_lastpayer') || ''; } catch(e) {} }
+    if (!PEOPLE.includes(curPayer)) curPayer = PEOPLE[0];
+    payerSel.innerHTML = PEOPLE.map(n => `<option${n===curPayer?' selected':''}>${esc(n)}</option>`).join('');
+
+    // store suggestions (most used first)
+    const counts = {};
+    Object.values(state.expenses).forEach(e => { counts[e.desc] = (counts[e.desc] || 0) + 1; });
+    document.getElementById('descSuggestions').innerHTML = Object.entries(counts)
+      .sort((a,b) => b[1]-a[1]).slice(0, 15).map(([d]) => `<option value="${esc(d)}">`).join('');
+
+    const entries = Object.entries(state.expenses);
+    const total = entries.reduce((s, [,e]) => s + e.amount, 0);
+
+    // budget
+    const budget = parseFloat(state.meta.budget) || 0;
+    document.getElementById('spentBig').textContent = fmtEUR.format(total);
+
+    const fill = document.getElementById('meterFill');
+    const status = document.getElementById('statusLabel');
+    if (budget > 0) {
+      const pct = total / budget * 100;
+      fill.style.width = Math.min(pct, 100) + '%';
+      let color = 'var(--good)', txt = '✓ Dans le budget', tcol = 'var(--good)';
+      if (pct >= 100) { color = 'var(--critical)'; txt = '⛔ Budget dépassé de ' + fmtEUR.format(total - budget); tcol = 'var(--critical)'; }
+      else if (pct >= 85) { color = 'var(--serious)'; txt = '⚠️ Attention, budget presque atteint'; tcol = 'var(--serious)'; }
+      else if (pct >= 65) { color = 'var(--warning)'; txt = '△ Plus de la moitié du budget utilisée'; tcol = 'var(--text-secondary)'; }
+      fill.style.background = color;
+      status.textContent = txt; status.style.color = tcol;
+      document.getElementById('pctLabel').textContent = Math.round(pct) + ' % du budget';
+      document.getElementById('remainLabel').textContent = pct < 100 ? 'Reste ' + fmtEUR.format(budget - total) : 'Budget : ' + fmtEUR.format(budget);
+    } else {
+      fill.style.width = '0%';
+      status.textContent = '';
+      document.getElementById('pctLabel').textContent = 'Définissez un budget dans ⚙️ ci-dessous';
+      document.getElementById('remainLabel').textContent = '';
+    }
+
+    // list (recent first)
+    const sorted = entries.sort((a,b) => (b[1].date.localeCompare(a[1].date)) || ((b[1].ts||0) - (a[1].ts||0)));
+    const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+    page = Math.min(page, totalPages - 1);
+    const visible = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+    const pager = document.getElementById('pager');
+    if (totalPages > 1) {
+      pager.classList.remove('hidden');
+      document.getElementById('pageInfo').textContent = 'Page ' + (page + 1) + ' / ' + totalPages;
+      document.getElementById('prevBtn').disabled = page === 0;
+      document.getElementById('nextBtn').disabled = page >= totalPages - 1;
+    } else {
+      pager.classList.add('hidden');
+    }
+    document.getElementById('expList').innerHTML = visible.length ? visible.map(([k, e]) => `
+      <div class="exp">
+        <div>
+          <div class="desc" style="display:flex; align-items:center">${pdot(e.payer)}<span>${esc(e.desc)}</span></div>
+          <div class="meta">${fmtDate(e.date)} · ${esc(e.cat)} · Payé par ${pname(e.payer)}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px">
+          <div class="amt">${fmtEUR.format(e.amount)}</div>
+          <button class="editbtn" title="Modifier" onclick="startEdit('${k}')">✎</button>
+          <button class="del" title="Supprimer" onclick="removeExpense('${k}')">×</button>
+        </div>
+      </div>`).join('')
+      : '<div class="empty">Aucune dépense.</div>';
+
+    document.getElementById('grandTotal').innerHTML = sorted.length ?
+      `${sorted.length} dépense${sorted.length>1?'s':''} — Total : <strong>${fmtEUR.format(total)}</strong>` : '';
+  }
+  function fmtDate(iso) { const p = (iso||'').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : iso; }
+
+  // ---------- Share & export ----------
+  function copyShareLink() {
+    const payload = btoa(unescape(encodeURIComponent(JSON.stringify({cfg, home}))));
+    const url = location.origin + location.pathname + '#' + payload;
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+      .then(() => toast('Lien copié ! Envoyez-le à votre partenaire 📲'))
+      .catch(() => { prompt('Copiez ce lien :', url); });
+  }
+  function exportCSV() {
+    const rows = [['Date','Magasin / description','Type','Payé par','Montant (EUR)']];
+    Object.values(state.expenses)
+      .sort((a,b) => a.date.localeCompare(b.date) || (a.ts||0) - (b.ts||0))
+      .forEach(e => rows.push([e.date, e.desc, e.cat, e.payer, e.amount.toFixed(2).replace('.', ',')]));
+    const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+    a.download = 'depenses-courses-' + todayLocal() + '.csv';
+    a.click(); URL.revokeObjectURL(a.href);
+  }
+
+  boot();
+
+  // PWA : enregistrement du service worker (cache hors ligne + installation sur l'écran d'accueil)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
