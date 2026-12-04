@@ -1,5 +1,5 @@
 /* Service worker — Dépenses Courses */
-const CACHE = 'dc-cache-v2';
+const CACHE = 'dc-cache-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js'
 ];
 
