@@ -1,5 +1,5 @@
 /* Service worker — Dépenses Courses */
-const CACHE = 'dc-cache-v1';
+const CACHE = 'dc-cache-v2';
 const ASSETS = [
   './',
   './index.html',
